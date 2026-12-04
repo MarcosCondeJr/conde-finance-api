@@ -3,6 +3,12 @@ name: Build and Deploy Backend Condefinance
 on:
   push:
     branches: [ "main" ]
+    paths-ignore:
+      - "**.md"
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".gitignore"
+      - ".env.example"
 
 env:
   REGISTRY: ghcr.io
