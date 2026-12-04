@@ -62,10 +62,12 @@ public class TransactionService extends BaseService {
      * @return  TransactionResponseDTO
      */
     public TransactionResponseDTO saveTransaction(TransactionRequestDTO data) {
-        Account account = this.accountRepository.findById(data.accountId())
+        Long userId = this.getCurrentUserId();
+
+        Account account = this.accountRepository.findByIdAndUserId(data.accountId(), userId)
                 .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
 
-        Category category = this.categoryRepository.findById(data.categoryId())
+        Category category = this.categoryRepository.findByIdAndUserId(data.categoryId(), userId)
                 .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
 
         if (data.transactionType() != category.getCategoryType()) {
@@ -106,8 +108,7 @@ public class TransactionService extends BaseService {
      * @return  TransactionResponseDTO
      */
     public TransactionResponseDTO updateTransaction(Long id, TransactionUpdateDTO data) {
-        Transaction transaction = repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Transação não encontrada"));
+        Transaction transaction = this.findOwnedTransaction(id);
 
         BigDecimal oldAmount = transaction.getAmount();
         CategoryType oldType = transaction.getTransactionType();
@@ -121,7 +122,8 @@ public class TransactionService extends BaseService {
         if (data.categoryId() != null &&
                 !Objects.equals(data.categoryId(), transaction.getCategory().getId()))
         {
-            Category category = this.categoryRepository.findById(data.categoryId())
+            Category category = this.categoryRepository
+                    .findByIdAndUserId(data.categoryId(), this.getCurrentUserId())
                     .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
 
             transaction.setCategory(category);
@@ -175,8 +177,7 @@ public class TransactionService extends BaseService {
      * @param   id  Id da transação
      */
     public void deleteTransaction(Long id) {
-        Transaction transaction = repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Transação não encontrada"));
+        Transaction transaction = this.findOwnedTransaction(id);
 
         Account account = transaction.getAccount();
 
@@ -194,5 +195,17 @@ public class TransactionService extends BaseService {
         }
 
         repository.delete(transaction);
+    }
+
+    /**
+     * Busca uma transação pelo id, somente se pertencer a uma conta do usuário logado
+     *
+     * @param   id  Id da transação
+     *
+     * @return  Transaction
+     */
+    private Transaction findOwnedTransaction(Long id) {
+        return this.repository.findByIdAndAccountUserId(id, this.getCurrentUserId())
+                .orElseThrow(() -> new ObjectNotFoundException("Transação não encontrada"));
     }
 }

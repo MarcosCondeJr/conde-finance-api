@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, Long>, JpaSpecificationExecutor<Category> {
@@ -16,4 +17,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long>, JpaSp
     Boolean existsByNameAndUserId(String name, Long userId);
 
     List<Category> findAllByUserId(Long userId);
+
+    Optional<Category> findByIdAndUserId(Long id, Long userId);
 }

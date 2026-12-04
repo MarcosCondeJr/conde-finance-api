@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
@@ -15,4 +16,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     Page<Transaction> findByAccountUserId(Pageable pageable, Long userId);
 
     List<Transaction> findByAccountId(Long accountId);
+
+    Optional<Transaction> findByIdAndAccountUserId(Long id, Long userId);
 }

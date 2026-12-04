@@ -50,13 +50,7 @@ public class CategoryService extends BaseService {
      * @return  CategoryResponseDTO
      */
     public CategoryResponseDTO getCategoryById(Long id) {
-        var category = this.repository.findById(id);
-
-        if (category.isEmpty()) {
-            throw new ObjectNotFoundException("Categoria não encontrada");
-        }
-
-        return categoryMapper.toDTO(category.get());
+        return categoryMapper.toDTO(this.findOwnedCategory(id));
     }
 
     /**
@@ -91,8 +85,7 @@ public class CategoryService extends BaseService {
      * @return  CategoryResponseDTO
      */
     public CategoryResponseDTO updateCategory(Long id, CategoryUpadateDTO data) {
-        Category category = this.repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
+        Category category = this.findOwnedCategory(id);
 
         if (data.name() != null) {
             category.setName(data.name());
@@ -113,16 +106,24 @@ public class CategoryService extends BaseService {
      * @param   id  Id da categoria a ser deletada
      */
     public void deleteCategory(Long id) {
-        if (!this.repository.existsById(id)) {
-           throw new ObjectNotFoundException("Categoria não encontrada");
-        };
-
-        this.repository.deleteById(id);
+        this.repository.delete(this.findOwnedCategory(id));
     }
 
     public List<CategoryResponseDTO> getCategoryOptions() {
         Long userId = this.getCurrentUserId();
 
         return categoryMapper.toDTOList(repository.findAllByUserId(userId));
+    }
+
+    /**
+     * Busca uma categoria pelo id, somente se pertencer ao usuário logado
+     *
+     * @param   id  Id da categoria
+     *
+     * @return  Category
+     */
+    private Category findOwnedCategory(Long id) {
+        return this.repository.findByIdAndUserId(id, this.getCurrentUserId())
+                .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
     }
 }

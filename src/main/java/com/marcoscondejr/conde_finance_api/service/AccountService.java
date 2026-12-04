@@ -61,13 +61,7 @@ public class AccountService extends BaseService {
      * @return  AccountResponseDTO
      */
     public AccountResponseDTO getAccountById(Long id) {
-        var account = this.repository.findById(id);
-
-        if (account.isEmpty()) {
-            throw new ObjectNotFoundException("Conta não encontrada");
-        }
-
-        return accountMapper.toDTO(account.get());
+        return accountMapper.toDTO(this.findOwnedAccount(id));
     }
 
     /**
@@ -112,8 +106,7 @@ public class AccountService extends BaseService {
      * @return  AccountResponseDTO
      */
     public AccountResponseDTO updateAccount(Long id, AccountUpdateDTO data) {
-        Account account = this.repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
+        Account account = this.findOwnedAccount(id);
 
         Long userId = this.getCurrentUserId();
 
@@ -154,11 +147,7 @@ public class AccountService extends BaseService {
      * @param   id  id da conta a ser excluida
      */
     public void deleteAccount(Long id) {
-        if (!this.repository.existsById(id)) {
-            throw new ObjectNotFoundException("Conta não encontrado");
-        };
-
-        this.repository.deleteById(id);
+        this.repository.delete(this.findOwnedAccount(id));
     }
 
     /**
@@ -179,8 +168,7 @@ public class AccountService extends BaseService {
      * @param   active  tipo de status, true -> ativo, false -> inativo
      */
     public AccountResponseDTO updateStatus(Long id, Boolean active) {
-        Account account = repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrata."));
+        Account account = this.findOwnedAccount(id);
 
         if ((account.isActive() && active) || (!account.isActive() && !active)) {
             throw new BusinessException(
@@ -192,5 +180,17 @@ public class AccountService extends BaseService {
         repository.save(account);
 
         return accountMapper.toDTO(account);
+    }
+
+    /**
+     * Busca uma conta pelo id, somente se pertencer ao usuário logado
+     *
+     * @param   id  Id da conta
+     *
+     * @return  Account
+     */
+    private Account findOwnedAccount(Long id) {
+        return this.repository.findByIdAndUserId(id, this.getCurrentUserId())
+                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
     }
 }
