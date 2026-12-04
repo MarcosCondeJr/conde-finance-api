@@ -46,4 +46,9 @@ public class User implements UserDetails {
     public String getUsername() {
         return login;
     }
+
+    @Override
+    public boolean isEnabled() {
+        return active;
+    }
 }

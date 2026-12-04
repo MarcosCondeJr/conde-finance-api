@@ -5,6 +5,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({BadCredentialsException.class, InternalAuthenticationServiceException.class})
     public ResponseEntity<ErrorResponse> handleBadCredentials(Exception ex) {
         return this.buildError(HttpStatus.UNAUTHORIZED, "Login ou senha inválidos.");
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabledUser(DisabledException ex) {
+        return this.buildError(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
     }
 
     @ExceptionHandler({TokenCreationException.class, InvalidTokenException.class})

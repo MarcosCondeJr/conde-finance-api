@@ -41,7 +41,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                 var login = this.tokenService.validateToken(token);
                 UserDetails user = this.userRepository.findByLogin(login);
 
-                if (user != null) {
+                if (user != null && user.isEnabled()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             user,
                             null,
