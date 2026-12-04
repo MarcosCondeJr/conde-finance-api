@@ -15,6 +15,8 @@ andamento do roadmap mudarem.
 - **Comentários só quando necessário.** Nada de comentários óbvios ou extensos. O lugar principal de documentação
   é o Javadoc curto ao **criar uma função** (o que ela faz, `@param`, `@return`), no padrão já usado nos services.
   Comentários dentro do código, só para explicar um "porquê" que não é óbvio.
+- **Nunca faça commit sem permissão explícita.** Ao terminar uma tarefa, deixe as alterações sem commit e
+  pergunte se o dono deseja commitar. O mesmo vale para push e merge.
 
 ## O que é o projeto
 
@@ -27,7 +29,8 @@ e transações de receita/despesa, com controle de saldo).
   roles ADMIN/USER, listagem de usuários) pensando em publicar para outras pessoas, mas o dono decidiu que será
   só para uso próprio. Prefira **fechar/remover** cadastro público e recursos de admin em vez de reforçar fluxos
   multi-tenant. Não adicione funcionalidades pensadas para vários usuários.
-- **Continua exposto na internet** (deploy em produção), então autenticação por JWT continua necessária.
+- **Não há nada em produção hoje.** O deploy está configurado, mas nenhum servidor roda a aplicação.
+  A autenticação por JWT continua, pois o projeto pode ser publicado no futuro.
 - O plano de manutenção, com o diagnóstico completo e a ordem de execução, está na seção
   [Roadmap de manutenção](#roadmap-de-manutenção) no fim deste arquivo. Consulte-o antes de propor melhorias
   e marque os itens concluídos.
@@ -99,16 +102,16 @@ Camadas: `controller → service → repository → entity`, pacote base
 
 - Todo **push na `main`** dispara `.github/workflows/deploy.yml`: build da imagem → GHCR → SSH no servidor →
   `docker run` com `--env-file /home/ubuntu/apps/condefinance-api.env`.
-- Ou seja, commitar na `main` = publicar em produção.
+- Hoje não há servidor rodando, então o passo de SSH do workflow falha. Quando houver, commitar na `main` =
+  publicar em produção.
 - **Fluxo de branches:** todo desenvolvimento acontece na `develop` (ou em branches criadas a partir dela).
-  A `main` só recebe merge da `develop` quando o dono aprovar, e esse merge publica em produção.
+  A `main` só recebe merge da `develop` quando o dono aprovar.
   Pushes na `develop` não disparam deploy.
 - Segredos de produção ficam no servidor e nos *secrets* do GitHub, nunca no repositório.
 
 ## Cuidados
 
 - Não leia nem exiba o conteúdo de `.env` (contém credenciais); use `.env.example` como referência.
-- Não faça commit, push ou deploy sem o dono pedir.
 - Arquivos `hs_err_pid*.log` / `replay_pid*.log` são dumps de crash da JVM (falta de memória), não código.
 
 ## Roadmap de manutenção
