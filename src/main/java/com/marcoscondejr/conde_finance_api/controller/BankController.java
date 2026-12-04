@@ -47,8 +47,8 @@ public class BankController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<BankResponseDTO> getBankById(@PathVariable("id") String id) {
-        BankResponseDTO bank = this.service.getBankById(Long.parseLong(id));
+    public ResponseEntity<BankResponseDTO> getBankById(@PathVariable("id") Long id) {
+        BankResponseDTO bank = this.service.getBankById(id);
         return ResponseEntity.status(HttpStatus.OK).body(bank);
     }
 
@@ -60,15 +60,15 @@ public class BankController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<BankResponseDTO> updateBank(
-            @PathVariable("id") String id, @RequestBody @Valid BankUpdateDTO data
+            @PathVariable("id") Long id, @RequestBody @Valid BankUpdateDTO data
     ) {
-        BankResponseDTO bank = this.service.updateBank(Long.parseLong(id), data);
+        BankResponseDTO bank = this.service.updateBank(id, data);
         return ResponseEntity.status(HttpStatus.OK).body(bank);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteBank(@PathVariable("id") String id) {
-        this.service.deleteBank(Long.parseLong(id));
+    public ResponseEntity<?> deleteBank(@PathVariable("id") Long id) {
+        this.service.deleteBank(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
@@ -81,17 +81,16 @@ public class BankController {
 
     @PatchMapping("/{id}/{status}")
     public ResponseEntity<BankResponseDTO> updateStatus(
-            @PathVariable String id,
+            @PathVariable Long id,
             @PathVariable
             @Schema(
                     description = "Status do banco",
                     allowableValues = {"true", "false"},
                     example = "true"
             )
-            String status
+            Boolean status
     ) {
-        BankResponseDTO bank = service.updateStatus(Long.parseLong(id),
-                Boolean.parseBoolean(status));
+        BankResponseDTO bank = service.updateStatus(id, status);
         return ResponseEntity.ok(bank);
     }
 }

@@ -51,15 +51,15 @@ public class TransactionController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<TransactionResponseDTO> updateTransaction(
-            @PathVariable() String id, @RequestBody @Valid TransactionUpdateDTO data
+            @PathVariable("id") Long id, @RequestBody @Valid TransactionUpdateDTO data
     ) {
-        TransactionResponseDTO transaction = this.service.updateTransaction(Long.parseLong(id), data);
+        TransactionResponseDTO transaction = this.service.updateTransaction(id, data);
         return ResponseEntity.status(HttpStatus.OK).body(transaction);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteTransaction(@PathVariable("id") String id) {
-        this.service.deleteTransaction(Long.parseLong(id));
+    public ResponseEntity<?> deleteTransaction(@PathVariable("id") Long id) {
+        this.service.deleteTransaction(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
