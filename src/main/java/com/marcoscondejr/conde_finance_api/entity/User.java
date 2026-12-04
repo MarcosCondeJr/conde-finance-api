@@ -1,6 +1,5 @@
 package com.marcoscondejr.conde_finance_api.entity;
 
-import com.marcoscondejr.conde_finance_api.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -31,27 +30,16 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private boolean active = true;
 
-    @Enumerated(EnumType.STRING)
-    private UserRole role;
-
-    public User(String name, String email, String login, String password, UserRole role) {
+    public User(String name, String email, String login, String password) {
         this.name = name;
         this.email = email;
         this.login = login;
         this.password = password;
-        this.role = role;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        if (this.role == UserRole.ADMIN) {
-            return List.of(
-                    new SimpleGrantedAuthority("ROLE_ADMIN"),
-                    new SimpleGrantedAuthority("ROLE_USER")
-            );
-        } else {
-            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
-        }
+        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
     }
 
     @Override
