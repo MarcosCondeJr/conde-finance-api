@@ -66,7 +66,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         return authHeader.replace("Bearer ", "");
     }
 
-    private void writeUnauthorized(
+    void writeUnauthorized(
             HttpServletResponse response, String message
     ) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

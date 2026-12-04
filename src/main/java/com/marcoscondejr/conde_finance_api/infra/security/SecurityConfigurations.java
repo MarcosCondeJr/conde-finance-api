@@ -48,6 +48,10 @@ public class SecurityConfigurations {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, ex) ->
+                                this.securityFilter.writeUnauthorized(response, "Usuário não autenticado."))
+                )
                 .addFilterBefore(this.securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
