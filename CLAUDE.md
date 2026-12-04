@@ -57,9 +57,15 @@ No Windows use `mvnw.cmd` no lugar de `./mvnw` se não estiver em um shell POSIX
 
 1. Copie `.env.example` para `.env` na raiz e preencha os valores. O `.env` **nunca** é commitado.
 2. O `.env` é carregado na inicialização por `config/DotenvLoader.java` e vira propriedades de sistema,
-   referenciadas em `application.properties` (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`).
-3. O Flyway cria/atualiza o schema ao subir a aplicação. **Não** use `ddl-auto=update`.
-4. Swagger: `http://localhost:8080/swagger-ui.html`.
+   referenciadas em `application.properties`.
+3. `JWT_SECRET` é obrigatório (mínimo 32 caracteres): sem ele a aplicação não sobe.
+4. Não existe cadastro pela API. Com o banco sem usuários, a aplicação cria o usuário único a partir de
+   `APP_USER_NAME`, `APP_USER_EMAIL`, `APP_USER_LOGIN` e `APP_USER_PASSWORD` (`config/UserBootstrap.java`).
+   Se essas variáveis faltarem nesse caso, a aplicação não sobe.
+5. O Flyway cria/atualiza o schema ao subir a aplicação. **Não** use `ddl-auto=update`.
+6. Swagger: `http://localhost:8080/swagger-ui.html`, só com `SWAGGER_ENABLED=true` (padrão `false`).
+7. Registros de conta, categoria e transação são sempre buscados com o id do usuário logado
+   (`findByIdAndUserId` / `findByIdAndAccountUserId`); registro de outro usuário responde 404.
 
 ## Arquitetura
 
@@ -68,7 +74,7 @@ Camadas: `controller → service → repository → entity`, pacote base
 
 | Pacote | Papel |
 |---|---|
-| `controller/` | Endpoints REST em `/api/...` (`auth`, `account`, `bank`, `category`, `transaction`, `users`) |
+| `controller/` | Endpoints REST em `/api/...` (`auth/login`, `account`, `bank`, `category`, `transaction`) |
 | `service/` | Regras de negócio. Services com dados do usuário estendem `BaseService` (`getCurrentUser()`/`getCurrentUserId()`) |
 | `repository/` | Spring Data JPA + `JpaSpecificationExecutor` |
 | `specification/` | Filtros dinâmicos das listagens (um `XxxSpecification.withFilters(...)` por entidade) |
@@ -121,28 +127,25 @@ Marque `[x]` ao concluir cada item e anote o commit, se útil.
 
 Ordem sugerida: **Fase 1 → 2 → 3 → 4**. A Fase 5 é de decisões de produto, ainda em aberto.
 
-### Fase 1 — Segurança (prioridade, a API está em produção)
+### Fase 1 — Segurança ✅ concluída em 03/12/2026
 
-- [ ] **Fechar o cadastro público.** `POST /api/auth/register` é `permitAll` e aceita `role`, então qualquer pessoa
-      pode criar uma conta ADMIN (`controller/AuthenticationController.java`). Decisão: uso pessoal, então remover o
-      endpoint (ou protegê-lo) e criar o usuário único uma vez (migration ou comando).
-- [ ] **Remover a parte de admin/roles**, que não faz sentido com um único usuário: `UserController`, `UserService`,
-      `UserSpecification`, `UserFilter`, `UserRole` e o campo `role` do cadastro.
-- [ ] **Segredo do JWT.** `application.properties` usa `${JWT_SECRET:conde-finance-secret-key}`, um padrão público
-      no repositório. Remover o fallback (falhar se não houver segredo) e garantir `JWT_SECRET` forte no
-      `condefinance-api.env` do servidor.
-- [ ] **Verificar o dono dos registros.** Buscar, editar, excluir e mudar status de conta, categoria e transação por id
-      não checam o `user_id` do usuário logado. `saveTransaction` também aceita conta/categoria de outro usuário.
-- [ ] **Bloquear login de usuário inativo.** `User` não sobrescreve `isEnabled()`, então `active=false` não impede o login.
-- [ ] Avaliar se o Swagger deve ficar público em produção.
+- [x] **Fechar o cadastro público.** `/api/auth/register` removido; o usuário único é criado pelo `UserBootstrap`
+      a partir das variáveis `APP_USER_*` quando o banco está vazio.
+- [x] **Remover a parte de admin/roles.** Classes de usuário/admin removidas, `role` fora da entidade e da resposta
+      do login, coluna removida pela migration V9.
+- [x] **Segredo do JWT.** Sem fallback; a aplicação não sobe sem `JWT_SECRET` de no mínimo 32 caracteres.
+      Ao publicar, definir `JWT_SECRET` no `condefinance-api.env` do servidor.
+- [x] **Verificar o dono dos registros.** Conta, categoria e transação são buscadas pelo id + usuário logado (404 se
+      não pertencer), inclusive conta/categoria usadas ao criar ou editar transações.
+- [x] **Bloquear login de usuário inativo.** `isEnabled()` retorna `active`; login responde 401 "Usuário inativo" e
+      tokens já emitidos deixam de autenticar.
+- [x] Swagger desligado por padrão, controlado por `SWAGGER_ENABLED`.
 
 ### Fase 2 — Correções de bugs
 
 - [ ] **Adicionar `@Transactional`** nos métodos de escrita dos services. Hoje não há nenhum: o saldo da conta só
       é persistido junto com a transação porque o open-in-view está ligado. Também há risco de condição de corrida
       no saldo, então considerar lock otimista (`@Version`) ou pessimista na conta.
-- [ ] `UserSpecification`: o filtro `email` compara com `name`, e o filtro `username` compara String com o boolean
-      `active` (erro em tempo de execução). Some se a Fase 1 remover a listagem de usuários.
 - [ ] `GlobalExceptionHandler.handleUnauthorized` recebe `BusinessException`, mas trata `UnauthorizedException`
       (assinatura incompatível). Revisar também `InvalidTokenException` → 403 no handler × 401 no filtro.
 - [ ] Controllers recebem `id` como `String` + `Long.parseLong`: id inválido gera erro 500. Usar `@PathVariable Long id`.
