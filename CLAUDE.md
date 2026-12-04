@@ -99,7 +99,10 @@ Camadas: `controller → service → repository → entity`, pacote base
 
 - Todo **push na `main`** dispara `.github/workflows/deploy.yml`: build da imagem → GHCR → SSH no servidor →
   `docker run` com `--env-file /home/ubuntu/apps/condefinance-api.env`.
-- Ou seja, commitar na `main` = publicar em produção. Prefira branches para trabalho em andamento.
+- Ou seja, commitar na `main` = publicar em produção.
+- **Fluxo de branches:** todo desenvolvimento acontece na `develop` (ou em branches criadas a partir dela).
+  A `main` só recebe merge da `develop` quando o dono aprovar, e esse merge publica em produção.
+  Pushes na `develop` não disparam deploy.
 - Segredos de produção ficam no servidor e nos *secrets* do GitHub, nunca no repositório.
 
 ## Cuidados
