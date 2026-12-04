@@ -5,7 +5,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
@@ -67,6 +69,11 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName());
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return this.buildError(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido.");
+    }
+
     @ExceptionHandler(BankAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleBankAlreadyExists(
             BankAlreadyExistsException ex
@@ -119,7 +126,36 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    private ResponseEntity<ErrorResponse> buildError(HttpStatus status, String message) {
+    /**
+     * Trata qualquer erro não previsto pelos handlers acima. Erros do próprio Spring MVC
+     * (rota inexistente, método não suportado etc.) mantêm o status HTTP original
+     *
+     * @param   ex  Exceção lançada
+     *
+     * @return  ResponseEntity<ErrorResponse>
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatusCode status = springError.getStatusCode();
+            return this.buildError(status, this.messageForStatus(status));
+        }
+
+        log.error("Erro inesperado", ex);
+        return this.buildError(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.");
+    }
+
+    private String messageForStatus(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 400 -> "Requisição inválida.";
+            case 404 -> "Recurso não encontrado.";
+            case 405 -> "Método não permitido.";
+            case 415 -> "Tipo de conteúdo não suportado.";
+            default -> "Não foi possível processar a requisição.";
+        };
+    }
+
+    private ResponseEntity<ErrorResponse> buildError(HttpStatusCode status, String message) {
         ErrorResponse error = new ErrorResponse();
 
         error.setStatus(status.value());
