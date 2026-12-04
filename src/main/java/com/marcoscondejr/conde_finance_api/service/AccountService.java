@@ -81,12 +81,7 @@ public class AccountService extends BaseService {
             throw new AccountAlreadyExistsException("Já existe uma conta cadastrada com esse banco");
         }
 
-        Bank bank = this.bankRepository.findById(data.bankId())
-                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
-
-        if (!bank.getActive()) {
-            throw new ObjectNotFoundException("Banco inativo");
-        }
+        Bank bank = this.findActiveBank(data.bankId());
 
         Account account = new Account();
         account.setDescription(data.description());
@@ -119,10 +114,7 @@ public class AccountService extends BaseService {
                 throw new AccountAlreadyExistsException("Já existe uma conta cadastrada com esse banco");
             }
 
-            Bank bank = this.bankRepository.findById(data.bankId())
-                    .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
-
-            account.setBank(bank);
+            account.setBank(this.findActiveBank(data.bankId()));
         }
 
         if (data.description() != null) {
@@ -198,5 +190,23 @@ public class AccountService extends BaseService {
     private Account findOwnedAccount(Long id) {
         return this.repository.findByIdAndUserId(id, this.getCurrentUserId())
                 .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
+    }
+
+    /**
+     * Busca um banco pelo id, exigindo que esteja ativo
+     *
+     * @param   bankId  Id do banco
+     *
+     * @return  Bank
+     */
+    private Bank findActiveBank(Long bankId) {
+        Bank bank = this.bankRepository.findById(bankId)
+                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
+
+        if (!bank.getActive()) {
+            throw new BusinessException("Banco inativo");
+        }
+
+        return bank;
     }
 }

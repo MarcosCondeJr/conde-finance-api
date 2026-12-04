@@ -1,12 +1,15 @@
 package com.marcoscondejr.conde_finance_api.exception;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,6 +20,8 @@ import java.util.List;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationErrors(
@@ -46,9 +51,15 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
     }
 
-    @ExceptionHandler({TokenCreationException.class, InvalidTokenException.class})
-    public ResponseEntity<ErrorResponse> handleTokenErrors(RuntimeException ex) {
-        return this.buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
+        return this.buildError(HttpStatus.UNAUTHORIZED, "Falha na autenticação.");
+    }
+
+    @ExceptionHandler(TokenCreationException.class)
+    public ResponseEntity<ErrorResponse> handleTokenCreation(TokenCreationException ex) {
+        log.error("Erro ao gerar o token", ex);
+        return this.buildError(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -106,13 +117,6 @@ public class GlobalExceptionHandler {
             BusinessException ex
     ) {
         return this.buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
-    }
-
-    @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ErrorResponse> handleUnauthorized(
-            BusinessException ex
-    ) {
-        return this.buildError(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
     private ResponseEntity<ErrorResponse> buildError(HttpStatus status, String message) {

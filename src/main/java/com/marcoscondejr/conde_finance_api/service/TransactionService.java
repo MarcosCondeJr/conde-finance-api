@@ -74,7 +74,7 @@ public class TransactionService extends BaseService {
                 .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
 
         if (data.transactionType() != category.getCategoryType()) {
-            throw new ObjectNotFoundException(
+            throw new BusinessException(
                     "O tipo de transação informado não é compativel com o tipo de categoria");
         }
 
@@ -135,7 +135,7 @@ public class TransactionService extends BaseService {
 
         if (transaction.getCategory() != null && transaction.getTransactionType() != null ) {
             if (transaction.getCategory().getCategoryType() != transaction.getTransactionType()) {
-                throw new ObjectNotFoundException(
+                throw new BusinessException(
                         "O tipo de transação informado não é compativel com o tipo de categoria");
             }
         }
