@@ -14,21 +14,18 @@ Ordem: **Fase 1 → 2 → 3 → 4**. A Fase 5 é de decisões de produto, ainda 
 - [x] Usuário inativo não faz login (401) e tokens já emitidos deixam de autenticar.
 - [x] Swagger desligado por padrão (`SWAGGER_ENABLED`).
 
-## Fase 2 — Correções de bugs
+## Fase 2 — Correções de bugs ✅ concluída em 04/12/2026
 
-- [ ] **Adicionar `@Transactional`** nos métodos de escrita dos services. Hoje não há nenhum: o saldo da conta só
-      é persistido junto com a transação porque o open-in-view está ligado. Também há risco de condição de corrida
-      no saldo, então considerar lock otimista (`@Version`) ou pessimista na conta.
-- [ ] `GlobalExceptionHandler.handleUnauthorized` recebe `BusinessException`, mas trata `UnauthorizedException`
-      (assinatura incompatível). Revisar também `InvalidTokenException` → 403 no handler × 401 no filtro.
-- [ ] Controllers recebem `id` como `String` + `Long.parseLong`: id inválido gera erro 500. Usar `@PathVariable Long id`.
-- [ ] `/{id}/{status}`: `Boolean.parseBoolean("xyz")` vira `false` sem erro. Usar `Boolean` tipado ou um body.
-- [ ] `TransactionService`: tipo de transação incompatível com a categoria lança `ObjectNotFoundException` (404).
-      Deveria ser `BusinessException` (400).
-- [ ] `AccountService.updateStatus`: a mensagem diz "O Banco já está…" (copiar e colar).
-- [ ] `AccountService.updateAccount`: ao trocar de banco, não valida se o banco está ativo.
-- [ ] `AuthenticationController.login`: remover o `try/catch` que só relança a exceção.
-- [ ] `TokenService.getExpirationDate`: usar `Instant.now().plus(...)` em vez de `LocalDateTime` com offset fixo `-03:00`.
+- [x] `@Transactional` nos services (`readOnly` na classe, escrita nos métodos) e `spring.jpa.open-in-view=false`.
+- [x] Ids e status da URL tipados (`Long`/`Boolean`); valor inválido responde 400.
+- [x] Tipo de transação incompatível e banco inativo respondem 400; `UnauthorizedException` removida;
+      `TokenCreationException` responde 500.
+- [x] Sem token ou com token de usuário inativo responde 401 em JSON (antes 403 sem corpo).
+- [x] Handler genérico: erros inesperados respondem 500 em `ErrorResponse`; erros do Spring mantêm o status.
+- [x] Mensagens corrigidas, banco ativo validado ao trocar o banco da conta, `try/catch` inútil removido do login,
+      expiração do token com `Instant`.
+- Pendente se o projeto for publicado: proteger o saldo contra operações simultâneas com lock otimista
+  (`@Version` na conta). Decisão D2 da Fase 2 optou só pelo `@Transactional` por ser uso pessoal.
 
 ## Fase 3 — Testes
 

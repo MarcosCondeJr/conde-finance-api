@@ -13,8 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class TokenService {
@@ -74,9 +73,6 @@ public class TokenService {
     }
 
     private Instant getExpirationDate() {
-        return LocalDateTime
-                .now()
-                .plusHours(5)
-                .toInstant(ZoneOffset.of("-03:00"));
+        return Instant.now().plus(5, ChronoUnit.HOURS);
     }
 }

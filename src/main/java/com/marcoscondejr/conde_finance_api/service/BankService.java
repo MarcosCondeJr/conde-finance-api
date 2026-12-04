@@ -140,7 +140,7 @@ public class BankService {
     @Transactional
     public BankResponseDTO updateStatus(Long id, Boolean active) {
         Bank bank = repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrato."));
+                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado."));
 
         if (bank.getActive().equals(active)) {
             throw new BusinessException(

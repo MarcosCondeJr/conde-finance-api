@@ -29,16 +29,12 @@ public class AuthenticationController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDTO> login(@RequestBody @Valid AuthenticationDTO data) {
-        try {
-            var usernamePassword = new UsernamePasswordAuthenticationToken(data.login(), data.password());
-            var auth = this.authenticationManager.authenticate(usernamePassword);
+        var usernamePassword = new UsernamePasswordAuthenticationToken(data.login(), data.password());
+        var auth = this.authenticationManager.authenticate(usernamePassword);
 
-            User user = (User) auth.getPrincipal();
-            String token = this.tokenService.generateToken(user);
+        User user = (User) auth.getPrincipal();
+        String token = this.tokenService.generateToken(user);
 
-            return ResponseEntity.ok(new LoginResponseDTO(UserResponseDTO.fromEntity(user), token));
-        } catch (Exception e) {
-            throw e;
-        }
+        return ResponseEntity.ok(new LoginResponseDTO(UserResponseDTO.fromEntity(user), token));
     }
 }

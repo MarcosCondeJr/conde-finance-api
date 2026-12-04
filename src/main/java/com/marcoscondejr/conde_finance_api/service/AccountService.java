@@ -159,18 +159,18 @@ public class AccountService extends BaseService {
     }
 
     /**
-     * Atualiza o status de um banco, ativando ou inativando
+     * Atualiza o status de uma conta, ativando ou inativando
      *
-     * @param   id      Id do banco
-     * @param   active  tipo de status, true -> ativo, false -> inativo
+     * @param   id      Id da conta
+     * @param   active  tipo de status, true -> ativa, false -> inativa
      */
     @Transactional
     public AccountResponseDTO updateStatus(Long id, Boolean active) {
         Account account = this.findOwnedAccount(id);
 
-        if ((account.isActive() && active) || (!account.isActive() && !active)) {
+        if (account.isActive() == active) {
             throw new BusinessException(
-                    "O Banco já está " + (active ? "ativo" : "inativo")
+                    "A conta já está " + (active ? "ativa" : "inativa")
             );
         }
 
