@@ -21,10 +21,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class AccountService extends BaseService {
 
     @Autowired
@@ -71,6 +73,7 @@ public class AccountService extends BaseService {
      *
      * @return  AccountResponseDTO
      */
+    @Transactional
     public AccountResponseDTO saveAccount(AccountRequestDTO data) {
         User user = this.getCurrentUser();
 
@@ -105,6 +108,7 @@ public class AccountService extends BaseService {
      *
      * @return  AccountResponseDTO
      */
+    @Transactional
     public AccountResponseDTO updateAccount(Long id, AccountUpdateDTO data) {
         Account account = this.findOwnedAccount(id);
 
@@ -146,6 +150,7 @@ public class AccountService extends BaseService {
      *
      * @param   id  id da conta a ser excluida
      */
+    @Transactional
     public void deleteAccount(Long id) {
         this.repository.delete(this.findOwnedAccount(id));
     }
@@ -167,6 +172,7 @@ public class AccountService extends BaseService {
      * @param   id      Id do banco
      * @param   active  tipo de status, true -> ativo, false -> inativo
      */
+    @Transactional
     public AccountResponseDTO updateStatus(Long id, Boolean active) {
         Account account = this.findOwnedAccount(id);
 

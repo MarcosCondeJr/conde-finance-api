@@ -20,11 +20,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Objects;
 
 @Service
+@Transactional(readOnly = true)
 public class TransactionService extends BaseService {
 
     @Autowired
@@ -61,6 +63,7 @@ public class TransactionService extends BaseService {
      *
      * @return  TransactionResponseDTO
      */
+    @Transactional
     public TransactionResponseDTO saveTransaction(TransactionRequestDTO data) {
         Long userId = this.getCurrentUserId();
 
@@ -107,6 +110,7 @@ public class TransactionService extends BaseService {
      *
      * @return  TransactionResponseDTO
      */
+    @Transactional
     public TransactionResponseDTO updateTransaction(Long id, TransactionUpdateDTO data) {
         Transaction transaction = this.findOwnedTransaction(id);
 
@@ -176,6 +180,7 @@ public class TransactionService extends BaseService {
      *
      * @param   id  Id da transação
      */
+    @Transactional
     public void deleteTransaction(Long id) {
         Transaction transaction = this.findOwnedTransaction(id);
 

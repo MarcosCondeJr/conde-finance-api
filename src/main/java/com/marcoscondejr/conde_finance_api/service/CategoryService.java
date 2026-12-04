@@ -16,10 +16,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class CategoryService extends BaseService {
 
     @Autowired
@@ -60,6 +62,7 @@ public class CategoryService extends BaseService {
      *
      * @return  CategoryResponseDTO
      */
+    @Transactional
     public CategoryResponseDTO saveCategory(CategoryRequestDTO data) {
         User user = this.getCurrentUser();
 
@@ -84,6 +87,7 @@ public class CategoryService extends BaseService {
      *
      * @return  CategoryResponseDTO
      */
+    @Transactional
     public CategoryResponseDTO updateCategory(Long id, CategoryUpadateDTO data) {
         Category category = this.findOwnedCategory(id);
 
@@ -105,6 +109,7 @@ public class CategoryService extends BaseService {
      *
      * @param   id  Id da categoria a ser deletada
      */
+    @Transactional
     public void deleteCategory(Long id) {
         this.repository.delete(this.findOwnedCategory(id));
     }

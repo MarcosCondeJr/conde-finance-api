@@ -16,10 +16,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class BankService {
 
     @Autowired
@@ -74,6 +76,7 @@ public class BankService {
      *
      * @return  BankResponseDTO
      */
+    @Transactional
     public BankResponseDTO saveBank(BankRequestDTO data) {
         if (this.repository.existsByCode(data.code())) {
             throw new BankAlreadyExistsException("Já existe um banco com esse código");
@@ -96,6 +99,7 @@ public class BankService {
      *
      * @return  BankResponseDTO
      */
+    @Transactional
     public BankResponseDTO updateBank(Long id, BankUpdateDTO data) {
         Bank bank = this.repository.findById(id)
                 .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
@@ -118,6 +122,7 @@ public class BankService {
      *
      * @param   id  Id do banco a ser excluido
      */
+    @Transactional
     public void deleteBank(Long id) {
         if (!this.repository.existsById(id)) {
             throw new ObjectNotFoundException("Banco não encontrado");
@@ -132,6 +137,7 @@ public class BankService {
      * @param   id      Id do banco
      * @param   active  tipo de status, true -> ativo, false -> inativo
      */
+    @Transactional
     public BankResponseDTO updateStatus(Long id, Boolean active) {
         Bank bank = repository.findById(id)
                 .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrato."));
