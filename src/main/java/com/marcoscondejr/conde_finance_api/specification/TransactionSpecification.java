@@ -1,7 +1,11 @@
 package com.marcoscondejr.conde_finance_api.specification;
 
 import com.marcoscondejr.conde_finance_api.dto.transaction.TransactionFilter;
+import com.marcoscondejr.conde_finance_api.entity.Account;
+import com.marcoscondejr.conde_finance_api.entity.CreditCard;
 import com.marcoscondejr.conde_finance_api.entity.Transaction;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -13,7 +17,13 @@ public class TransactionSpecification {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            predicates.add(cb.equal(root.get("account").get("user").get("id"), userId));
+            Join<Transaction, Account> account = root.join("account", JoinType.LEFT);
+            Join<Transaction, CreditCard> creditCard = root.join("creditCard", JoinType.LEFT);
+
+            predicates.add(cb.or(
+                    cb.equal(account.get("user").get("id"), userId),
+                    cb.equal(creditCard.get("user").get("id"), userId)
+            ));
 
             if (filter.categoryId() != null) {
                 predicates.add(

@@ -13,6 +13,10 @@ public record TransactionResponseDTO(
 
         AccountResponseDTO account,
 
+        Long creditCardId,
+
+        Long invoiceId,
+
         CategoryResponseDTO category,
 
         LocalDate transactionDate,
@@ -23,18 +27,12 @@ public record TransactionResponseDTO(
 
         PaymentMethod paymentMethod,
 
-        BigDecimal amount
+        BigDecimal amount,
+
+        String installmentGroupId,
+
+        Integer installmentNumber,
+
+        Integer installmentCount
 ) {
-//    public static TransactionResponseDTO fromEntity(Transaction transaction) {
-//        return new TransactionResponseDTO(
-//                transaction.getId(),
-//                AccountResponseDTO.fromEntity(transaction.getAccount()),
-//                CategoryResponseDTO.fromEntity(transaction.getCategory()),
-//                transaction.getTransactionDate(),
-//                transaction.getDescription(),
-//                transaction.getTransactionType(),
-//                transaction.getPaymentMethod(),
-//                transaction.getAmount()
-//        );
-//    }
 }
