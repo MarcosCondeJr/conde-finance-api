@@ -51,7 +51,11 @@ Ordem: **Fase 1 → 2 → 3 → 4**. A Fase 5 é de decisões de produto, ainda 
 
 ## Fase 5 — Modelagem (decidir antes de implementar)
 
-- [ ] `PaymentMethod.CREDIT` desconta o saldo na hora. Cartão de crédito deveria virar fatura/conta a pagar?
-- [ ] "Saldo nunca negativo" impede registrar cheque especial. Manter?
-- [ ] `transactionType` é redundante: sempre igual ao `categoryType`. Derivar da categoria?
+- [ ] `PaymentMethod.CREDIT` desconta o saldo na hora. Cartão de crédito com fatura: **implementado**, sem commit
+      (branch `feature/cartao-credito-fatura`; spec em `docs/specs/cartao-credito-fatura.md`). Falta o front
+      enviar `creditCardId` no crédito.
+- [ ] "Saldo nunca negativo" impede registrar cheque especial. **Em observação**
+      (`docs/decisions/0002-cheque-especial-em-observacao.md`).
+- [ ] `transactionType` é redundante. **Decidido** remover a coluna e o campo do contrato, na etapa 3, depois da
+      etapa 1 (`docs/decisions/0003-transactiontype-derivado-da-categoria.md`).
 - [ ] Relatórios financeiros (já previstos no README).
