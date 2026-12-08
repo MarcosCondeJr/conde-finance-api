@@ -16,6 +16,7 @@ import com.marcoscondejr.conde_finance_api.exception.ObjectNotFoundException;
 import com.marcoscondejr.conde_finance_api.mapper.AccountMapper;
 import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
 import com.marcoscondejr.conde_finance_api.repository.BankRepository;
+import com.marcoscondejr.conde_finance_api.repository.CreditCardRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +38,9 @@ public class AccountService extends BaseService {
 
     @Autowired
     private TransactionRepository transactionRepository;
+
+    @Autowired
+    private CreditCardRepository creditCardRepository;
 
     @Autowired
     private AccountMapper accountMapper;
@@ -144,7 +148,13 @@ public class AccountService extends BaseService {
      */
     @Transactional
     public void deleteAccount(Long id) {
-        this.repository.delete(this.findOwnedAccount(id));
+        Account account = this.findOwnedAccount(id);
+
+        if (creditCardRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe cartão vinculado a ela");
+        }
+
+        this.repository.delete(account);
     }
 
     /**

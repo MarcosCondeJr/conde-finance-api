@@ -2,7 +2,6 @@ package com.marcoscondejr.conde_finance_api.dto.transaction;
 
 import com.marcoscondejr.conde_finance_api.dto.account.AccountResponseDTO;
 import com.marcoscondejr.conde_finance_api.dto.category.CategoryResponseDTO;
-import com.marcoscondejr.conde_finance_api.enums.CategoryType;
 import com.marcoscondejr.conde_finance_api.enums.PaymentMethod;
 
 import java.math.BigDecimal;
@@ -13,28 +12,24 @@ public record TransactionResponseDTO(
 
         AccountResponseDTO account,
 
+        Long creditCardId,
+
+        Long invoiceId,
+
         CategoryResponseDTO category,
 
         LocalDate transactionDate,
 
         String description,
 
-        CategoryType transactionType,
-
         PaymentMethod paymentMethod,
 
-        BigDecimal amount
+        BigDecimal amount,
+
+        String installmentGroupId,
+
+        Integer installmentNumber,
+
+        Integer installmentCount
 ) {
-//    public static TransactionResponseDTO fromEntity(Transaction transaction) {
-//        return new TransactionResponseDTO(
-//                transaction.getId(),
-//                AccountResponseDTO.fromEntity(transaction.getAccount()),
-//                CategoryResponseDTO.fromEntity(transaction.getCategory()),
-//                transaction.getTransactionDate(),
-//                transaction.getDescription(),
-//                transaction.getTransactionType(),
-//                transaction.getPaymentMethod(),
-//                transaction.getAmount()
-//        );
-//    }
 }
