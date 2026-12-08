@@ -1,6 +1,5 @@
 package com.marcoscondejr.conde_finance_api.entity;
 
-import com.marcoscondejr.conde_finance_api.enums.CategoryType;
 import com.marcoscondejr.conde_finance_api.enums.PaymentMethod;
 import jakarta.persistence.*;
 import lombok.*;
@@ -40,9 +39,6 @@ public class Transaction {
     private LocalDate transactionDate;
 
     private String description;
-
-    @Enumerated(EnumType.STRING)
-    private CategoryType transactionType;
 
     @Enumerated(EnumType.STRING)
     private PaymentMethod paymentMethod;

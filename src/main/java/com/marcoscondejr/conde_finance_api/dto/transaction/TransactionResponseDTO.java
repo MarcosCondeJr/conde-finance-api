@@ -2,7 +2,6 @@ package com.marcoscondejr.conde_finance_api.dto.transaction;
 
 import com.marcoscondejr.conde_finance_api.dto.account.AccountResponseDTO;
 import com.marcoscondejr.conde_finance_api.dto.category.CategoryResponseDTO;
-import com.marcoscondejr.conde_finance_api.enums.CategoryType;
 import com.marcoscondejr.conde_finance_api.enums.PaymentMethod;
 
 import java.math.BigDecimal;
@@ -22,8 +21,6 @@ public record TransactionResponseDTO(
         LocalDate transactionDate,
 
         String description,
-
-        CategoryType transactionType,
 
         PaymentMethod paymentMethod,
 
