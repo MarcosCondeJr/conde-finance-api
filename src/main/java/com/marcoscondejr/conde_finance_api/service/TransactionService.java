@@ -87,11 +87,6 @@ public class TransactionService extends BaseService {
         Category category = this.categoryRepository.findByIdAndUserId(data.categoryId(), userId)
                 .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
 
-        if (data.transactionType() != category.getCategoryType()) {
-            throw new BusinessException(
-                    "O tipo de transação informado não é compativel com o tipo de categoria");
-        }
-
         if (data.paymentMethod() == PaymentMethod.CREDIT) {
             return salvarNoCredito(data, category, userId);
         }
@@ -101,7 +96,7 @@ public class TransactionService extends BaseService {
         }
 
         Transaction transaction = novoLancamento(data, category);
-        vincularAConta(transaction, data, userId);
+        vincularAConta(transaction, data, category, userId);
 
         return transactionMapper.toDTO(this.repository.save(transaction));
     }
@@ -137,12 +132,11 @@ public class TransactionService extends BaseService {
         }
 
         BigDecimal oldAmount = transaction.getAmount();
-        CategoryType oldType = transaction.getTransactionType();
+        CategoryType oldType = transaction.getCategory().getCategoryType();
 
         if (data.transactionDate() != null) transaction.setTransactionDate(data.transactionDate());
         if (data.description() != null) transaction.setDescription(data.description());
         if (data.paymentMethod() != null) transaction.setPaymentMethod(data.paymentMethod());
-        if (data.transactionType() != null) transaction.setTransactionType(data.transactionType());
         if (data.amount() != null) transaction.setAmount(data.amount());
 
         if (data.categoryId() != null &&
@@ -155,17 +149,10 @@ public class TransactionService extends BaseService {
             transaction.setCategory(category);
         }
 
-        if (transaction.getCategory() != null && transaction.getTransactionType() != null ) {
-            if (transaction.getCategory().getCategoryType() != transaction.getTransactionType()) {
-                throw new BusinessException(
-                        "O tipo de transação informado não é compativel com o tipo de categoria");
-            }
-        }
-
         Invoice targetInvoice = null;
 
         if (isCardTransaction) {
-            if (transaction.getTransactionType() != CategoryType.EXPENSE) {
+            if (transaction.getCategory().getCategoryType() != CategoryType.EXPENSE) {
                 throw new BusinessException("Lançamento no crédito deve ser despesa");
             }
 
@@ -214,7 +201,7 @@ public class TransactionService extends BaseService {
 
         Account account = transaction.getAccount();
 
-        if (transaction.getTransactionType() == CategoryType.REVENUE) {
+        if (transaction.getCategory().getCategoryType() == CategoryType.REVENUE) {
 
             BigDecimal newBalance = account.getBalance().subtract(transaction.getAmount());
 
@@ -249,7 +236,7 @@ public class TransactionService extends BaseService {
             throw new BusinessException("O cartão é obrigatório para pagamento no crédito");
         }
 
-        if (data.transactionType() != CategoryType.EXPENSE) {
+        if (category.getCategoryType() != CategoryType.EXPENSE) {
             throw new BusinessException("Lançamento no crédito deve ser despesa");
         }
 
@@ -335,10 +322,6 @@ public class TransactionService extends BaseService {
             throw new BusinessException("Não é possível mudar a data de uma parcela");
         }
 
-        if (data.transactionType() != null && data.transactionType() != parcela.getTransactionType()) {
-            throw new BusinessException("Não é possível alterar o tipo de uma compra parcelada");
-        }
-
         if (data.paymentMethod() != null && data.paymentMethod() != parcela.getPaymentMethod()) {
             throw new BusinessException("Não é possível trocar o método de pagamento de uma compra parcelada");
         }
@@ -352,7 +335,7 @@ public class TransactionService extends BaseService {
             categoria = this.categoryRepository.findByIdAndUserId(data.categoryId(), this.getCurrentUserId())
                     .orElseThrow(() -> new ObjectNotFoundException("Categoria não encontrada"));
 
-            if (categoria.getCategoryType() != parcela.getTransactionType()) {
+            if (categoria.getCategoryType() != parcela.getCategory().getCategoryType()) {
                 throw new BusinessException(
                         "O tipo de transação informado não é compativel com o tipo de categoria");
             }
@@ -398,7 +381,6 @@ public class TransactionService extends BaseService {
         Transaction transaction = new Transaction();
         transaction.setCategory(category);
         transaction.setTransactionDate(data.transactionDate());
-        transaction.setTransactionType(data.transactionType());
         transaction.setDescription(data.description());
         transaction.setAmount(data.amount());
         transaction.setPaymentMethod(data.paymentMethod());
@@ -410,9 +392,10 @@ public class TransactionService extends BaseService {
      *
      * @param   transaction Lançamento em preparação
      * @param   data        Dados informados na requisição
+     * @param   category    Categoria do lançamento, que define o tipo
      * @param   userId      Id do usuário logado
      */
-    private void vincularAConta(Transaction transaction, TransactionRequestDTO data, Long userId) {
+    private void vincularAConta(Transaction transaction, TransactionRequestDTO data, Category category, Long userId) {
         if (data.creditCardId() != null) {
             throw new BusinessException("Somente lançamento no crédito usa cartão");
         }
@@ -424,12 +407,13 @@ public class TransactionService extends BaseService {
         Account account = this.accountRepository.findByIdAndUserId(data.accountId(), userId)
                 .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
 
-        if (data.transactionType() == CategoryType.EXPENSE &&
-                account.hasInsufficientBalance(data.amount())) {
+        boolean isExpense = category.getCategoryType() == CategoryType.EXPENSE;
+
+        if (isExpense && account.hasInsufficientBalance(data.amount())) {
             throw new BusinessException("Saldo insuficiente para realizar a transação.");
         }
 
-        BigDecimal newBalance = (data.transactionType() == CategoryType.EXPENSE) ?
+        BigDecimal newBalance = isExpense ?
                 account.getBalance().subtract(data.amount()) :
                 account.getBalance().add(data.amount());
 
@@ -446,7 +430,7 @@ public class TransactionService extends BaseService {
      */
     private void ajustarSaldo(Transaction transaction, BigDecimal oldAmount, CategoryType oldType) {
         BigDecimal newAmount = (transaction.getAmount() != null) ? transaction.getAmount() : BigDecimal.ZERO;
-        CategoryType newType = transaction.getTransactionType();
+        CategoryType newType = transaction.getCategory().getCategoryType();
 
         BigDecimal oldDelta = delta(oldType, oldAmount);
         BigDecimal newDelta = delta(newType, newAmount);

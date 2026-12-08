@@ -1,6 +1,5 @@
 package com.marcoscondejr.conde_finance_api.dto.transaction;
 
-import com.marcoscondejr.conde_finance_api.enums.CategoryType;
 import com.marcoscondejr.conde_finance_api.enums.PaymentMethod;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -24,9 +23,6 @@ public record TransactionRequestDTO(
 
         @Size(max = 100, message = "A descrição precisa conter no máximo 100 caracteres")
         String description,
-
-        @NotNull(message = "O tipo de transação é obrigatório")
-        CategoryType transactionType,
 
         @NotNull(message = "O tipo de pagamento é obrigatório")
         PaymentMethod paymentMethod,

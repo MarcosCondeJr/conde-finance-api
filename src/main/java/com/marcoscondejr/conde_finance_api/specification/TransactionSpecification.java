@@ -42,7 +42,7 @@ public class TransactionSpecification {
 
             if (filter.transactionType() != null) {
                 predicates.add(
-                        cb.equal(root.get("transactionType"), filter.transactionType())
+                        cb.equal(root.get("category").get("categoryType"), filter.transactionType())
                 );
             }
 
