@@ -18,6 +18,7 @@ import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
 import com.marcoscondejr.conde_finance_api.repository.BankRepository;
 import com.marcoscondejr.conde_finance_api.repository.CreditCardRepository;
 import com.marcoscondejr.conde_finance_api.repository.RecurringExpenseRepository;
+import com.marcoscondejr.conde_finance_api.repository.SavingsRepository;
 import com.marcoscondejr.conde_finance_api.repository.TransferRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -46,6 +47,9 @@ public class AccountService extends BaseService {
 
     @Autowired
     private TransferRepository transferRepository;
+
+    @Autowired
+    private SavingsRepository savingsRepository;
 
     @Autowired
     private RecurringExpenseRepository recurringExpenseRepository;
@@ -160,6 +164,10 @@ public class AccountService extends BaseService {
 
         if (creditCardRepository.existsByAccountId(id)) {
             throw new BusinessException("Não é possível excluir a conta, pois existe cartão vinculado a ela");
+        }
+
+        if (savingsRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe caixinha nela");
         }
 
         if (transferRepository.existsByFromAccountIdOrToAccountId(id, id)) {
