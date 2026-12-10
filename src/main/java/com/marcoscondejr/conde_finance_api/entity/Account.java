@@ -33,6 +33,9 @@ public class Account {
     private BigDecimal balance;
 
     @Column(nullable = false)
+    private BigDecimal savingsBalance = BigDecimal.ZERO;
+
+    @Column(nullable = false)
     private boolean active = true;
 
     public boolean hasInsufficientBalance(BigDecimal amount) {
