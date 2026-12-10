@@ -10,6 +10,7 @@ public record AccountResponseDTO(
         String description,
         BigDecimal initialBalance,
         BigDecimal balance,
+        BigDecimal savingsBalance,
         boolean active
 ) {
 }

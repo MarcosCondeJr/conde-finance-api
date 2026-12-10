@@ -17,6 +17,8 @@ import com.marcoscondejr.conde_finance_api.mapper.AccountMapper;
 import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
 import com.marcoscondejr.conde_finance_api.repository.BankRepository;
 import com.marcoscondejr.conde_finance_api.repository.CreditCardRepository;
+import com.marcoscondejr.conde_finance_api.repository.RecurringExpenseRepository;
+import com.marcoscondejr.conde_finance_api.repository.TransferRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +43,12 @@ public class AccountService extends BaseService {
 
     @Autowired
     private CreditCardRepository creditCardRepository;
+
+    @Autowired
+    private TransferRepository transferRepository;
+
+    @Autowired
+    private RecurringExpenseRepository recurringExpenseRepository;
 
     @Autowired
     private AccountMapper accountMapper;
@@ -152,6 +160,14 @@ public class AccountService extends BaseService {
 
         if (creditCardRepository.existsByAccountId(id)) {
             throw new BusinessException("Não é possível excluir a conta, pois existe cartão vinculado a ela");
+        }
+
+        if (transferRepository.existsByFromAccountIdOrToAccountId(id, id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existem transferências nela");
+        }
+
+        if (recurringExpenseRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe despesa recorrente nela");
         }
 
         this.repository.delete(account);
