@@ -7,8 +7,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Conta para caixinha e caixinha para conta usam só fromAccountId. Conta para conta usa os dois ids.
- * A forma exigida por tipo é validada no TransferService.
+ * Conta para caixinha usa toSavingsId. Caixinha para conta usa fromSavingsId. Entre caixinhas usa os dois.
+ * Conta para conta usa fromAccountId e toAccountId. A forma exigida por tipo é validada no TransferService.
  */
 public record TransferRequestDTO(
         @NotNull(message = "O tipo de transferência é obrigatório")
@@ -17,6 +17,10 @@ public record TransferRequestDTO(
         Long fromAccountId,
 
         Long toAccountId,
+
+        Long fromSavingsId,
+
+        Long toSavingsId,
 
         @NotNull(message = "A data da transferência é obrigatória")
         @PastOrPresent(message = "A data não pode ser maior que a data atual")

@@ -36,6 +36,14 @@ public class Transfer {
     @JoinColumn(name = "to_account_id")
     private Account toAccount;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "from_savings_id")
+    private Savings fromSavings;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "to_savings_id")
+    private Savings toSavings;
+
     private LocalDate transferDate;
 
     private BigDecimal amount;

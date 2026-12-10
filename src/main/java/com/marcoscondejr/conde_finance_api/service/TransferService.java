@@ -3,11 +3,12 @@ package com.marcoscondejr.conde_finance_api.service;
 import com.marcoscondejr.conde_finance_api.dto.transfer.TransferRequestDTO;
 import com.marcoscondejr.conde_finance_api.dto.transfer.TransferResponseDTO;
 import com.marcoscondejr.conde_finance_api.entity.Account;
+import com.marcoscondejr.conde_finance_api.entity.Savings;
 import com.marcoscondejr.conde_finance_api.entity.Transfer;
-import com.marcoscondejr.conde_finance_api.enums.TransferType;
 import com.marcoscondejr.conde_finance_api.exception.BusinessException;
 import com.marcoscondejr.conde_finance_api.exception.ObjectNotFoundException;
 import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
+import com.marcoscondejr.conde_finance_api.repository.SavingsRepository;
 import com.marcoscondejr.conde_finance_api.repository.TransferRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ public class TransferService extends BaseService {
     @Autowired
     private AccountRepository accountRepository;
 
+    @Autowired
+    private SavingsRepository savingsRepository;
+
     /**
      * Lista as transferências do usuário logado no período
      *
@@ -44,7 +48,7 @@ public class TransferService extends BaseService {
     }
 
     /**
-     * Cria uma transferência e move o dinheiro entre os saldos. Não conta como gasto nem receita
+     * Cria uma transferência e move o dinheiro entre conta e caixinhas. Não conta como gasto nem receita
      *
      * @param   data    Dados da transferência
      *
@@ -59,40 +63,77 @@ public class TransferService extends BaseService {
         transfer.setAmount(data.amount());
         transfer.setReason(data.reason());
 
-        if (data.transferType() == TransferType.ACCOUNT_TO_ACCOUNT) {
-            if (data.fromAccountId() == null || data.toAccountId() == null) {
-                throw new BusinessException("Transferência entre contas precisa de conta de origem e de destino");
+        BigDecimal amount = data.amount();
+
+        switch (data.transferType()) {
+            case ACCOUNT_TO_ACCOUNT -> {
+                exigirVazio(data.fromSavingsId(), data.toSavingsId(), "Transferência entre contas não usa caixinha");
+
+                if (data.fromAccountId() == null || data.toAccountId() == null) {
+                    throw new BusinessException("Transferência entre contas precisa de conta de origem e de destino");
+                }
+
+                if (data.fromAccountId().equals(data.toAccountId())) {
+                    throw new BusinessException("Conta de origem e de destino precisam ser diferentes");
+                }
+
+                Account from = findOwnedActiveAccount(data.fromAccountId());
+                Account to = findOwnedActiveAccount(data.toAccountId());
+
+                debitarBalance(from, amount);
+                creditarBalance(to, amount);
+
+                transfer.setFromAccount(from);
+                transfer.setToAccount(to);
             }
+            case ACCOUNT_TO_SAVINGS -> {
+                exigirVazio(data.fromSavingsId(), null, "Conta para caixinha usa só a caixinha de destino");
+                Savings to = findOwnedSavings(data.toSavingsId(), "A caixinha de destino é obrigatória");
+                Account account = contaDaCaixinha(to, data);
 
-            if (data.fromAccountId().equals(data.toAccountId())) {
-                throw new BusinessException("Conta de origem e de destino precisam ser diferentes");
+                exigirAtiva(to);
+                debitarBalance(account, amount);
+                to.setBalance(to.getBalance().add(amount));
+
+                transfer.setFromAccount(account);
+                transfer.setToAccount(account);
+                transfer.setToSavings(to);
             }
+            case SAVINGS_TO_ACCOUNT -> {
+                exigirVazio(null, data.toSavingsId(), "Caixinha para conta usa só a caixinha de origem");
+                Savings from = findOwnedSavings(data.fromSavingsId(), "A caixinha de origem é obrigatória");
+                Account account = contaDaCaixinha(from, data);
 
-            Account from = this.findOwnedActiveAccount(data.fromAccountId());
-            Account to = this.findOwnedActiveAccount(data.toAccountId());
+                debitarSavings(from, amount);
+                creditarBalance(account, amount);
 
-            debitarBalance(from, data.amount());
-            creditarBalance(to, data.amount());
-
-            transfer.setFromAccount(from);
-            transfer.setToAccount(to);
-        } else {
-            if (data.fromAccountId() == null || data.toAccountId() != null) {
-                throw new BusinessException("Transferência para caixinha precisa só da conta, sem destino");
+                transfer.setFromAccount(account);
+                transfer.setToAccount(account);
+                transfer.setFromSavings(from);
             }
+            case SAVINGS_TO_SAVINGS -> {
+                Savings from = findOwnedSavings(data.fromSavingsId(), "A caixinha de origem é obrigatória");
+                Savings to = findOwnedSavings(data.toSavingsId(), "A caixinha de destino é obrigatória");
 
-            Account account = this.findOwnedActiveAccount(data.fromAccountId());
+                if (from.getId().equals(to.getId())) {
+                    throw new BusinessException("Caixinha de origem e de destino precisam ser diferentes");
+                }
 
-            if (data.transferType() == TransferType.ACCOUNT_TO_SAVINGS) {
-                debitarBalance(account, data.amount());
-                account.setSavingsBalance(account.getSavingsBalance().add(data.amount()));
-            } else {
-                debitarSavings(account, data.amount());
-                creditarBalance(account, data.amount());
+                if (!from.getAccount().getId().equals(to.getAccount().getId())) {
+                    throw new BusinessException("As duas caixinhas precisam ser da mesma conta");
+                }
+
+                Account account = contaDaCaixinha(from, data);
+
+                exigirAtiva(to);
+                debitarSavings(from, amount);
+                to.setBalance(to.getBalance().add(amount));
+
+                transfer.setFromAccount(account);
+                transfer.setToAccount(account);
+                transfer.setFromSavings(from);
+                transfer.setToSavings(to);
             }
-
-            transfer.setFromAccount(account);
-            transfer.setToAccount(account);
         }
 
         return toDTO(repository.save(transfer));
@@ -109,25 +150,68 @@ public class TransferService extends BaseService {
                 .orElseThrow(() -> new ObjectNotFoundException("Transferência não encontrada"));
 
         BigDecimal amount = transfer.getAmount();
-        Account from = transfer.getFromAccount();
-        Account to = transfer.getToAccount();
 
         switch (transfer.getTransferType()) {
             case ACCOUNT_TO_SAVINGS -> {
-                debitarSavings(from, amount);
-                creditarBalance(from, amount);
+                debitarSavings(transfer.getToSavings(), amount);
+                creditarBalance(transfer.getFromAccount(), amount);
             }
             case SAVINGS_TO_ACCOUNT -> {
-                debitarBalance(from, amount);
-                from.setSavingsBalance(from.getSavingsBalance().add(amount));
+                debitarBalance(transfer.getFromAccount(), amount);
+                transfer.getFromSavings().setBalance(transfer.getFromSavings().getBalance().add(amount));
+            }
+            case SAVINGS_TO_SAVINGS -> {
+                debitarSavings(transfer.getToSavings(), amount);
+                transfer.getFromSavings().setBalance(transfer.getFromSavings().getBalance().add(amount));
             }
             case ACCOUNT_TO_ACCOUNT -> {
-                debitarBalance(to, amount);
-                creditarBalance(from, amount);
+                debitarBalance(transfer.getToAccount(), amount);
+                creditarBalance(transfer.getFromAccount(), amount);
             }
         }
 
         repository.delete(transfer);
+    }
+
+    /**
+     * Devolve a conta da caixinha. Se a requisição informar conta, ela precisa ser a mesma da caixinha
+     */
+    private Account contaDaCaixinha(Savings savings, TransferRequestDTO data) {
+        Account account = savings.getAccount();
+
+        boolean contaDiferente = (data.fromAccountId() != null && !data.fromAccountId().equals(account.getId()))
+                || (data.toAccountId() != null && !data.toAccountId().equals(account.getId()));
+
+        if (contaDiferente) {
+            throw new BusinessException("A conta informada não é a conta da caixinha");
+        }
+
+        if (!account.isActive()) {
+            throw new BusinessException("Conta inativa");
+        }
+
+        return account;
+    }
+
+    private void exigirVazio(Long fromSavingsId, Long toSavingsId, String message) {
+        if (fromSavingsId != null || toSavingsId != null) {
+            throw new BusinessException(message);
+        }
+    }
+
+    private void exigirAtiva(Savings savings) {
+        if (!savings.isActive()) {
+            throw new BusinessException("Caixinha inativa não recebe dinheiro");
+        }
+    }
+
+    private Savings findOwnedSavings(Long savingsId, String messageWhenMissing) {
+        if (savingsId == null) {
+            throw new BusinessException(messageWhenMissing);
+        }
+
+        return savingsRepository.findByIdAndAccountUserId(savingsId, this.getCurrentUserId())
+                .orElseThrow(() -> new ObjectNotFoundException("Caixinha não encontrada"));
     }
 
     private Account findOwnedActiveAccount(Long accountId) {
@@ -152,11 +236,11 @@ public class TransferService extends BaseService {
         account.setBalance(account.getBalance().add(amount));
     }
 
-    private void debitarSavings(Account account, BigDecimal amount) {
-        if (account.getSavingsBalance().compareTo(amount) < 0) {
+    private void debitarSavings(Savings savings, BigDecimal amount) {
+        if (savings.getBalance().compareTo(amount) < 0) {
             throw new BusinessException("Saldo insuficiente na caixinha para realizar a transferência");
         }
-        account.setSavingsBalance(account.getSavingsBalance().subtract(amount));
+        savings.setBalance(savings.getBalance().subtract(amount));
     }
 
     private TransferResponseDTO toDTO(Transfer transfer) {
@@ -165,6 +249,8 @@ public class TransferService extends BaseService {
                 transfer.getTransferType(),
                 transfer.getFromAccount().getId(),
                 transfer.getToAccount().getId(),
+                transfer.getFromSavings() != null ? transfer.getFromSavings().getId() : null,
+                transfer.getToSavings() != null ? transfer.getToSavings().getId() : null,
                 transfer.getTransferDate(),
                 transfer.getAmount(),
                 transfer.getReason()
