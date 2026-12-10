@@ -10,6 +10,8 @@ public record TransferResponseDTO(
         TransferType transferType,
         Long fromAccountId,
         Long toAccountId,
+        Long fromSavingsId,
+        Long toSavingsId,
         LocalDate transferDate,
         BigDecimal amount,
         String reason
