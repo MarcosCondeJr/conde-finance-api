@@ -17,4 +17,6 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> {
     Optional<Transfer> findByIdAndUserId(Long id, Long userId);
 
     boolean existsByFromAccountIdOrToAccountId(Long fromAccountId, Long toAccountId);
+
+    boolean existsByFromSavingsIdOrToSavingsId(Long fromSavingsId, Long toSavingsId);
 }
