@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -250,6 +251,22 @@ public class RecurringExpenseService extends BaseService {
         }
 
         monthRepository.delete(processed);
+    }
+
+    /**
+     * Soma das recorrências ativas no mês que ainda não foram geradas nem puladas
+     *
+     * @param   referenceMonth  Primeiro dia do mês
+     *
+     * @return  BigDecimal
+     */
+    public BigDecimal pendingTotal(LocalDate referenceMonth) {
+        return repository.findAllByUserIdAndActiveTrue(this.getCurrentUserId()).stream()
+                .filter(recurring -> valeNoMes(recurring, referenceMonth))
+                .filter(recurring -> !monthRepository
+                        .existsByRecurringExpenseIdAndReferenceMonth(recurring.getId(), referenceMonth))
+                .map(RecurringExpense::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private boolean valeNoMes(RecurringExpense recurring, LocalDate referenceMonth) {
