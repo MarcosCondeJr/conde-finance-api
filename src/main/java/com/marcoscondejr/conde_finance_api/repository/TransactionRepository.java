@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,4 +38,22 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
 
     @Query("select coalesce(sum(t.amount), 0) from Transaction t where t.invoice.id = :invoiceId")
     BigDecimal sumAmountByInvoiceId(@Param("invoiceId") Long invoiceId);
+
+    /**
+     * Total do mês por categoria. Com fatura, vale o mês da fatura; sem fatura, a data do lançamento
+     *
+     * @return  Lista de [id da categoria, total]
+     */
+    @Query("""
+            select t.category.id, sum(t.amount) from Transaction t
+            left join t.account a
+            left join t.creditCard c
+            left join t.invoice i
+            where (a.user.id = :userId or c.user.id = :userId)
+            and ((i.id is not null and i.referenceMonth = :month)
+                or (i.id is null and t.transactionDate between :month and :lastDay))
+            group by t.category.id
+            """)
+    List<Object[]> sumByCategoryInMonth(
+            @Param("userId") Long userId, @Param("month") LocalDate month, @Param("lastDay") LocalDate lastDay);
 }
