@@ -178,10 +178,19 @@ public class InvoiceService extends BaseService {
         invoice.setCreditCard(card);
         invoice.setReferenceMonth(referenceMonth);
         invoice.setClosingDate(referenceMonth.withDayOfMonth(card.getClosingDay()));
-        invoice.setDueDate(referenceMonth.plusMonths(1).withDayOfMonth(card.getDueDay()));
+        invoice.setDueDate(dueDateFor(card, referenceMonth));
         invoice.setTotal(BigDecimal.ZERO);
 
         return invoice;
+    }
+
+    /**
+     * Vence no mesmo mês do fechamento se o dia de vencimento for maior que o de fechamento. Senão, no mês seguinte
+     */
+    private LocalDate dueDateFor(CreditCard card, LocalDate referenceMonth) {
+        LocalDate month = card.getDueDay() > card.getClosingDay() ? referenceMonth : referenceMonth.plusMonths(1);
+
+        return month.withDayOfMonth(card.getDueDay());
     }
 
     /**
