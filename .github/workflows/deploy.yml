@@ -86,8 +86,8 @@ jobs:
               --name ${{ env.CONTAINER_NAME }} \
               --restart unless-stopped \
               --memory=512m \
-              --env-file /home/ubuntu/apps/condefinance-api.env \
-              -p ${{ env.HOST_PORT }}:${{ env.CONTAINER_PORT }} \
+              --env-file /home/marcosconde/apps/condefinance-api.env \
+              -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.CONTAINER_PORT }} \
               ghcr.io/${{ env.IMAGE_NAME }}:latest
 
             docker image prune -af
