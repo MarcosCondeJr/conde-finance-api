@@ -2,6 +2,7 @@ package com.marcoscondejr.conde_finance_api.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Formula;
 
 import java.math.BigDecimal;
 
@@ -31,6 +32,9 @@ public class Account {
     private BigDecimal initialBalance;
 
     private BigDecimal balance;
+
+    @Formula("(select coalesce(sum(s.balance), 0) from savings s where s.account_id = id)")
+    private BigDecimal savingsBalance;
 
     @Column(nullable = false)
     private boolean active = true;

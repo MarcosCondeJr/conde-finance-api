@@ -41,7 +41,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                 var login = this.tokenService.validateToken(token);
                 UserDetails user = this.userRepository.findByLogin(login);
 
-                if (user != null) {
+                if (user != null && user.isEnabled()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             user,
                             null,
@@ -66,7 +66,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         return authHeader.replace("Bearer ", "");
     }
 
-    private void writeUnauthorized(
+    void writeUnauthorized(
             HttpServletResponse response, String message
     ) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

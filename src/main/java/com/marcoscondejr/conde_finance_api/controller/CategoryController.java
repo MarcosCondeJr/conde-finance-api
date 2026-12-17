@@ -45,8 +45,8 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CategoryResponseDTO> getCategoryById(@PathVariable("id") String id) {
-        CategoryResponseDTO category = this.service.getCategoryById(Long.parseLong(id));
+    public ResponseEntity<CategoryResponseDTO> getCategoryById(@PathVariable("id") Long id) {
+        CategoryResponseDTO category = this.service.getCategoryById(id);
         return ResponseEntity.status(HttpStatus.OK).body(category);
     }
 
@@ -58,15 +58,15 @@ public class CategoryController {
 
     @PatchMapping("{id}")
     public ResponseEntity<CategoryResponseDTO> updateCategory(
-            @PathVariable("id") String id, @RequestBody @Valid CategoryUpadateDTO data
+            @PathVariable("id") Long id, @RequestBody @Valid CategoryUpadateDTO data
     ) {
-        CategoryResponseDTO category = this.service.updateCategory(Long.parseLong(id), data);
+        CategoryResponseDTO category = this.service.updateCategory(id, data);
         return ResponseEntity.status(HttpStatus.OK).body(category);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCategory(@PathVariable("id") String id) {
-        this.service.deleteCategory(Long.parseLong(id));
+    public ResponseEntity<?> deleteCategory(@PathVariable("id") Long id) {
+        this.service.deleteCategory(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 

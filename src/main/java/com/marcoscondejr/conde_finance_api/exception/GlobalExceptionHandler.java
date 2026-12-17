@@ -1,20 +1,29 @@
 package com.marcoscondejr.conde_finance_api.exception;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationErrors(
@@ -39,19 +48,30 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.UNAUTHORIZED, "Login ou senha inválidos.");
     }
 
-    @ExceptionHandler({UnauthorizedAccessException.class})
-    public ResponseEntity<ErrorResponse> handleUnauthorizedAccess(Exception ex) {
-        return this.buildError(HttpStatus.UNAUTHORIZED, "Usuário não autenticado.");
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabledUser(DisabledException ex) {
+        return this.buildError(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
     }
 
-    @ExceptionHandler({TokenCreationException.class, InvalidTokenException.class, ForbiddenException.class})
-    public ResponseEntity<ErrorResponse> handleTokenErrors(RuntimeException ex) {
-        return this.buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
+        return this.buildError(HttpStatus.UNAUTHORIZED, "Falha na autenticação.");
     }
 
-    @ExceptionHandler(UserAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleUserExists(UserAlreadyExistsException ex) {
-        return this.buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    @ExceptionHandler(TokenCreationException.class)
+    public ResponseEntity<ErrorResponse> handleTokenCreation(TokenCreationException ex) {
+        log.error("Erro ao gerar o token", ex);
+        return this.buildError(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return this.buildError(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + ex.getName());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return this.buildError(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido.");
     }
 
     @ExceptionHandler(BankAlreadyExistsException.class)
@@ -106,14 +126,36 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ErrorResponse> handleUnauthorized(
-            BusinessException ex
-    ) {
-        return this.buildError(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    /**
+     * Trata qualquer erro não previsto pelos handlers acima. Erros do próprio Spring MVC
+     * (rota inexistente, método não suportado etc.) mantêm o status HTTP original
+     *
+     * @param   ex  Exceção lançada
+     *
+     * @return  ResponseEntity<ErrorResponse>
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatusCode status = springError.getStatusCode();
+            return this.buildError(status, this.messageForStatus(status));
+        }
+
+        log.error("Erro inesperado", ex);
+        return this.buildError(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.");
     }
 
-    private ResponseEntity<ErrorResponse> buildError(HttpStatus status, String message) {
+    private String messageForStatus(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 400 -> "Requisição inválida.";
+            case 404 -> "Recurso não encontrado.";
+            case 405 -> "Método não permitido.";
+            case 415 -> "Tipo de conteúdo não suportado.";
+            default -> "Não foi possível processar a requisição.";
+        };
+    }
+
+    private ResponseEntity<ErrorResponse> buildError(HttpStatusCode status, String message) {
         ErrorResponse error = new ErrorResponse();
 
         error.setStatus(status.value());

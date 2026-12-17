@@ -45,8 +45,8 @@ public class AccountController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AccountResponseDTO> getAccountById(@PathVariable("id") String id) {
-        AccountResponseDTO account = this.service.getAccountById(Long.parseLong(id));
+    public ResponseEntity<AccountResponseDTO> getAccountById(@PathVariable("id") Long id) {
+        AccountResponseDTO account = this.service.getAccountById(id);
         return ResponseEntity.status(HttpStatus.OK).body(account);
     }
 
@@ -58,15 +58,15 @@ public class AccountController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<AccountResponseDTO> updateAccount(
-            @PathVariable("id") String id, @RequestBody @Valid AccountUpdateDTO data
+            @PathVariable("id") Long id, @RequestBody @Valid AccountUpdateDTO data
     ) {
-        AccountResponseDTO account = this.service.updateAccount(Long.parseLong(id), data);
+        AccountResponseDTO account = this.service.updateAccount(id, data);
         return ResponseEntity.status(HttpStatus.OK).body(account);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteAccount(@PathVariable("id") String id) {
-        this.service.deleteAccount(Long.parseLong(id));
+    public ResponseEntity<?> deleteAccount(@PathVariable("id") Long id) {
+        this.service.deleteAccount(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
@@ -79,18 +79,16 @@ public class AccountController {
 
     @PatchMapping("/{id}/{status}")
     public ResponseEntity<AccountResponseDTO> updateStatus(
-            @PathVariable String id,
+            @PathVariable Long id,
             @PathVariable
             @Schema(
                     description = "Status do banco",
                     allowableValues = {"true", "false"},
                     example = "true"
             )
-            String status
+            Boolean status
     ) {
-        AccountResponseDTO account = service.updateStatus(
-                Long.parseLong(id),
-                Boolean.parseBoolean(status));
+        AccountResponseDTO account = service.updateStatus(id, status);
         return ResponseEntity.ok(account);
     }
 }

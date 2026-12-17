@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface AccountRepository extends JpaRepository<Account, Long>, JpaSpecificationExecutor<Account> {
@@ -15,4 +16,5 @@ public interface AccountRepository extends JpaRepository<Account, Long>, JpaSpec
     Boolean existsByBankIdAndUserId(Long bankId, Long UserId);
     Boolean existsByBankIdAndUserIdAndIdNot(Long bankId, Long userId, Long id);
     List<Account> findAllByActiveAndUserId(boolean active, Long userId);
+    Optional<Account> findByIdAndUserId(Long id, Long userId);
 }

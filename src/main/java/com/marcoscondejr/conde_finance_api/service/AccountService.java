@@ -16,15 +16,21 @@ import com.marcoscondejr.conde_finance_api.exception.ObjectNotFoundException;
 import com.marcoscondejr.conde_finance_api.mapper.AccountMapper;
 import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
 import com.marcoscondejr.conde_finance_api.repository.BankRepository;
+import com.marcoscondejr.conde_finance_api.repository.CreditCardRepository;
+import com.marcoscondejr.conde_finance_api.repository.RecurringExpenseRepository;
+import com.marcoscondejr.conde_finance_api.repository.SavingsRepository;
+import com.marcoscondejr.conde_finance_api.repository.TransferRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class AccountService extends BaseService {
 
     @Autowired
@@ -35,6 +41,18 @@ public class AccountService extends BaseService {
 
     @Autowired
     private TransactionRepository transactionRepository;
+
+    @Autowired
+    private CreditCardRepository creditCardRepository;
+
+    @Autowired
+    private TransferRepository transferRepository;
+
+    @Autowired
+    private SavingsRepository savingsRepository;
+
+    @Autowired
+    private RecurringExpenseRepository recurringExpenseRepository;
 
     @Autowired
     private AccountMapper accountMapper;
@@ -61,13 +79,7 @@ public class AccountService extends BaseService {
      * @return  AccountResponseDTO
      */
     public AccountResponseDTO getAccountById(Long id) {
-        var account = this.repository.findById(id);
-
-        if (account.isEmpty()) {
-            throw new ObjectNotFoundException("Conta não encontrada");
-        }
-
-        return accountMapper.toDTO(account.get());
+        return accountMapper.toDTO(this.findOwnedAccount(id));
     }
 
     /**
@@ -77,6 +89,7 @@ public class AccountService extends BaseService {
      *
      * @return  AccountResponseDTO
      */
+    @Transactional
     public AccountResponseDTO saveAccount(AccountRequestDTO data) {
         User user = this.getCurrentUser();
 
@@ -84,12 +97,7 @@ public class AccountService extends BaseService {
             throw new AccountAlreadyExistsException("Já existe uma conta cadastrada com esse banco");
         }
 
-        Bank bank = this.bankRepository.findById(data.bankId())
-                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
-
-        if (!bank.getActive()) {
-            throw new ObjectNotFoundException("Banco inativo");
-        }
+        Bank bank = this.findActiveBank(data.bankId());
 
         Account account = new Account();
         account.setDescription(data.description());
@@ -111,9 +119,9 @@ public class AccountService extends BaseService {
      *
      * @return  AccountResponseDTO
      */
+    @Transactional
     public AccountResponseDTO updateAccount(Long id, AccountUpdateDTO data) {
-        Account account = this.repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
+        Account account = this.findOwnedAccount(id);
 
         Long userId = this.getCurrentUserId();
 
@@ -122,10 +130,7 @@ public class AccountService extends BaseService {
                 throw new AccountAlreadyExistsException("Já existe uma conta cadastrada com esse banco");
             }
 
-            Bank bank = this.bankRepository.findById(data.bankId())
-                    .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
-
-            account.setBank(bank);
+            account.setBank(this.findActiveBank(data.bankId()));
         }
 
         if (data.description() != null) {
@@ -153,12 +158,27 @@ public class AccountService extends BaseService {
      *
      * @param   id  id da conta a ser excluida
      */
+    @Transactional
     public void deleteAccount(Long id) {
-        if (!this.repository.existsById(id)) {
-            throw new ObjectNotFoundException("Conta não encontrado");
-        };
+        Account account = this.findOwnedAccount(id);
 
-        this.repository.deleteById(id);
+        if (creditCardRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe cartão vinculado a ela");
+        }
+
+        if (savingsRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe caixinha nela");
+        }
+
+        if (transferRepository.existsByFromAccountIdOrToAccountId(id, id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existem transferências nela");
+        }
+
+        if (recurringExpenseRepository.existsByAccountId(id)) {
+            throw new BusinessException("Não é possível excluir a conta, pois existe despesa recorrente nela");
+        }
+
+        this.repository.delete(account);
     }
 
     /**
@@ -173,18 +193,18 @@ public class AccountService extends BaseService {
     }
 
     /**
-     * Atualiza o status de um banco, ativando ou inativando
+     * Atualiza o status de uma conta, ativando ou inativando
      *
-     * @param   id      Id do banco
-     * @param   active  tipo de status, true -> ativo, false -> inativo
+     * @param   id      Id da conta
+     * @param   active  tipo de status, true -> ativa, false -> inativa
      */
+    @Transactional
     public AccountResponseDTO updateStatus(Long id, Boolean active) {
-        Account account = repository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrata."));
+        Account account = this.findOwnedAccount(id);
 
-        if ((account.isActive() && active) || (!account.isActive() && !active)) {
+        if (account.isActive() == active) {
             throw new BusinessException(
-                    "O Banco já está " + (active ? "ativo" : "inativo")
+                    "A conta já está " + (active ? "ativa" : "inativa")
             );
         }
 
@@ -192,5 +212,35 @@ public class AccountService extends BaseService {
         repository.save(account);
 
         return accountMapper.toDTO(account);
+    }
+
+    /**
+     * Busca uma conta pelo id, somente se pertencer ao usuário logado
+     *
+     * @param   id  Id da conta
+     *
+     * @return  Account
+     */
+    private Account findOwnedAccount(Long id) {
+        return this.repository.findByIdAndUserId(id, this.getCurrentUserId())
+                .orElseThrow(() -> new ObjectNotFoundException("Conta não encontrada"));
+    }
+
+    /**
+     * Busca um banco pelo id, exigindo que esteja ativo
+     *
+     * @param   bankId  Id do banco
+     *
+     * @return  Bank
+     */
+    private Bank findActiveBank(Long bankId) {
+        Bank bank = this.bankRepository.findById(bankId)
+                .orElseThrow(() -> new ObjectNotFoundException("Banco não encontrado"));
+
+        if (!bank.getActive()) {
+            throw new BusinessException("Banco inativo");
+        }
+
+        return bank;
     }
 }
