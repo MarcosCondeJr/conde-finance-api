@@ -53,6 +53,16 @@ public class GlobalExceptionHandler {
         return this.buildError(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
     }
 
+    @ExceptionHandler(UserNotActiveException.class)
+    public ResponseEntity<ErrorResponse> handleUserNotActive(UserNotActiveException ex) {
+        return this.buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleUserAlreadyExists(UserAlreadyExistsException ex) {
+        return this.buildError(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
         return this.buildError(HttpStatus.UNAUTHORIZED, "Falha na autenticação.");
@@ -106,6 +116,8 @@ public class GlobalExceptionHandler {
 
             if (rootMsg.contains("fk_account_bank_id")) {
                 message = "Não é possível excluir o banco, pois existe contas vinculadas";
+            } else if (rootMsg.contains("ux_users_")) {
+                message = "Login ou e-mail já cadastrado.";
             }
         }
 
