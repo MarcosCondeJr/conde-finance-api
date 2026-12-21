@@ -1,6 +1,7 @@
 package com.marcoscondejr.conde_finance_api.config;
 
 import com.marcoscondejr.conde_finance_api.entity.User;
+import com.marcoscondejr.conde_finance_api.enums.UserStatus;
 import com.marcoscondejr.conde_finance_api.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +36,7 @@ public class UserBootstrap implements ApplicationRunner {
     private String password;
 
     /**
-     * Cria o usuário único da aplicação a partir das variáveis APP_USER_*,
+     * Cria o usuário inicial (ativo e admin) a partir das variáveis APP_USER_*,
      * somente quando ainda não existe nenhum usuário no banco
      *
      * @param   args    Argumentos de inicialização da aplicação
@@ -52,7 +53,11 @@ public class UserBootstrap implements ApplicationRunner {
                             + "APP_USER_LOGIN e APP_USER_PASSWORD para criar o usuário inicial.");
         }
 
-        repository.save(new User(name, email, login, passwordEncoder.encode(password)));
+        User user = new User(name, email, login, passwordEncoder.encode(password));
+        user.setStatus(UserStatus.ACTIVE);
+        user.setAdmin(true);
+
+        repository.save(user);
         log.info("Usuário inicial '{}' criado.", login);
     }
 
