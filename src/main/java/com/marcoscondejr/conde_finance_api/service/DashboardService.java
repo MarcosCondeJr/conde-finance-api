@@ -1,9 +1,13 @@
 package com.marcoscondejr.conde_finance_api.service;
 
+import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardAccountDTO;
 import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardResponseDTO;
 import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardTotalsDTO;
+import com.marcoscondejr.conde_finance_api.dto.dashboard.MonthlySeriesItemDTO;
+import com.marcoscondejr.conde_finance_api.entity.Account;
 import com.marcoscondejr.conde_finance_api.entity.Category;
 import com.marcoscondejr.conde_finance_api.enums.CategoryType;
+import com.marcoscondejr.conde_finance_api.repository.AccountRepository;
 import com.marcoscondejr.conde_finance_api.repository.CategoryRepository;
 import com.marcoscondejr.conde_finance_api.repository.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -22,14 +27,19 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class DashboardService extends BaseService {
 
+    static final int SERIES_MONTHS = 6;
+
     @Autowired
     private TransactionRepository transactionRepository;
 
     @Autowired
     private CategoryRepository categoryRepository;
 
+    @Autowired
+    private AccountRepository accountRepository;
+
     /**
-     * Dados da tela inicial: totais do mês.
+     * Dados da tela inicial: totais do mês, série de 6 meses e saldos das contas.
      * Receita e despesa seguem a regra do balanço mensal (crédito pelo mês da fatura, sem transferências)
      *
      * @param   month   Mês consultado
@@ -40,14 +50,23 @@ public class DashboardService extends BaseService {
         Long userId = this.getCurrentUserId();
         List<Category> categories = categoryRepository.findAllByUserId(userId);
 
-        MonthTotals current = monthTotals(userId, month);
+        List<MonthlySeriesItemDTO> series = new ArrayList<>();
+        MonthTotals current = null;
+
+        for (YearMonth item : seriesMonths(month)) {
+            MonthTotals totals = monthTotals(userId, item);
+            series.add(seriesItem(item, totals.byCategory(), categories));
+            if (item.equals(month)) current = totals;
+        }
 
         BigDecimal revenue = sumByType(current.byCategory(), categories, CategoryType.REVENUE);
         BigDecimal expense = sumByType(current.byCategory(), categories, CategoryType.EXPENSE);
 
         return new DashboardResponseDTO(
                 month,
-                new DashboardTotalsDTO(revenue, expense, current.count())
+                new DashboardTotalsDTO(revenue, expense, current.count()),
+                series,
+                accounts(userId)
         );
     }
 
@@ -61,6 +80,43 @@ public class DashboardService extends BaseService {
         }
 
         return new MonthTotals(byCategory, count);
+    }
+
+    private List<DashboardAccountDTO> accounts(Long userId) {
+        return accountRepository.findAllByUserIdOrderByIdAsc(userId).stream()
+                .map(DashboardService::toAccountDTO)
+                .toList();
+    }
+
+    private static DashboardAccountDTO toAccountDTO(Account account) {
+        return new DashboardAccountDTO(
+                account.getId(),
+                account.getDescription(),
+                account.getBank().getName(),
+                money(account.getBalance()),
+                money(account.getSavingsBalance()),
+                account.isActive()
+        );
+    }
+
+    /**
+     * Os 6 meses da série, do mais antigo ao mês consultado
+     */
+    static List<YearMonth> seriesMonths(YearMonth month) {
+        List<YearMonth> months = new ArrayList<>();
+        for (int i = SERIES_MONTHS - 1; i >= 0; i--) {
+            months.add(month.minusMonths(i));
+        }
+        return months;
+    }
+
+    static MonthlySeriesItemDTO seriesItem(YearMonth month, Map<Long, BigDecimal> byCategory,
+                                           Collection<Category> categories) {
+        return new MonthlySeriesItemDTO(
+                month,
+                sumByType(byCategory, categories, CategoryType.REVENUE),
+                sumByType(byCategory, categories, CategoryType.EXPENSE)
+        );
     }
 
     /**
