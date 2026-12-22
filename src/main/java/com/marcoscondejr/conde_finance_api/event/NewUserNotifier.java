@@ -5,11 +5,7 @@ import com.marcoscondejr.conde_finance_api.enums.UserStatus;
 import com.marcoscondejr.conde_finance_api.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -31,26 +27,12 @@ public class NewUserNotifier {
     private UserRepository repository;
 
     @Autowired
-    private ObjectProvider<JavaMailSender> mailSender;
-
-    @Value("${spring.mail.host:}")
-    private String mailHost;
-
-    @Value("${spring.mail.username:}")
-    private String mailUsername;
-
-    @Value("${app.mail.from:}")
-    private String mailFrom;
-
-    @Value("${app.frontend.url:}")
-    private String frontendUrl;
+    private NotificationMailer mailer;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUserRegistered(UserRegisteredEvent event) {
-        JavaMailSender sender = this.mailSender.getIfAvailable();
-
-        if (this.mailHost.isBlank() || sender == null) {
+        if (!this.mailer.isEnabled()) {
             log.info("E-mail não configurado (MAIL_HOST): aviso de cadastro novo não enviado.");
             return;
         }
@@ -70,13 +52,7 @@ public class NewUserNotifier {
                 return;
             }
 
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(this.mailFrom.isBlank() ? this.mailUsername : this.mailFrom);
-            message.setTo(recipients);
-            message.setSubject("Conde Finance: novo cadastro aguardando aprovação");
-            message.setText(this.buildText(user));
-
-            sender.send(message);
+            this.mailer.send("Conde Finance: novo cadastro aguardando aprovação", this.buildText(user), recipients);
         } catch (Exception ex) {
             log.error("Falha ao enviar o aviso de cadastro novo (usuário {}).", event.userId(), ex);
         }
@@ -90,12 +66,12 @@ public class NewUserNotifier {
                 E-mail: %s
                 Data: %s
 
-                Para aprovar ou recusar, acesse: %s/users
+                Para aprovar ou recusar, acesse: %s
                 """.formatted(
                 user.getName(),
                 user.getEmail(),
                 user.getCreatedAt().format(DATE_FORMAT),
-                this.frontendUrl.replaceAll("/+$", "")
+                this.mailer.frontendLink("/users")
         );
     }
 }

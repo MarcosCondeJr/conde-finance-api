@@ -3,10 +3,12 @@ package com.marcoscondejr.conde_finance_api.service;
 import com.marcoscondejr.conde_finance_api.dto.user.UserResponseDTO;
 import com.marcoscondejr.conde_finance_api.entity.User;
 import com.marcoscondejr.conde_finance_api.enums.UserStatus;
+import com.marcoscondejr.conde_finance_api.event.UserStatusChangedEvent;
 import com.marcoscondejr.conde_finance_api.exception.BusinessException;
 import com.marcoscondejr.conde_finance_api.exception.ObjectNotFoundException;
 import com.marcoscondejr.conde_finance_api.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ public class AdminUserService extends BaseService {
 
     @Autowired
     private UserRepository repository;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     public Page<UserResponseDTO> getUsers(UserStatus status, Pageable pageable) {
         Page<User> users = status == null
@@ -73,7 +78,11 @@ public class AdminUserService extends BaseService {
             throw new BusinessException(error);
         }
 
+        UserStatus from = user.getStatus();
         user.setStatus(target);
-        return UserResponseDTO.fromEntity(this.repository.save(user));
+        User saved = this.repository.save(user);
+
+        this.eventPublisher.publishEvent(new UserStatusChangedEvent(saved.getId(), from, target));
+        return UserResponseDTO.fromEntity(saved);
     }
 }
