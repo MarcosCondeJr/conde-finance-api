@@ -69,12 +69,18 @@ public class SecurityFilter extends OncePerRequestFilter {
     void writeUnauthorized(
             HttpServletResponse response, String message
     ) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        this.writeError(response, HttpServletResponse.SC_UNAUTHORIZED, message);
+    }
+
+    void writeError(
+            HttpServletResponse response, int status, String message
+    ) throws IOException {
+        response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
 
         ErrorResponse error = new ErrorResponse();
 
-        error.setStatus(401);
+        error.setStatus(status);
         error.setTimestamp(OffsetDateTime.now());
         error.setTitle(message);
 
