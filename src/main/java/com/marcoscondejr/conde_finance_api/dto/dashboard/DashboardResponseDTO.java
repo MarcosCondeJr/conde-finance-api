@@ -7,6 +7,7 @@ public record DashboardResponseDTO(
         YearMonth month,
         DashboardTotalsDTO totals,
         List<MonthlySeriesItemDTO> monthlySeries,
-        List<DashboardAccountDTO> accounts
+        List<DashboardAccountDTO> accounts,
+        List<TopExpenseCategoryDTO> topExpenseCategories
 ) {
 }

@@ -4,6 +4,7 @@ import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardAccountDTO;
 import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardResponseDTO;
 import com.marcoscondejr.conde_finance_api.dto.dashboard.DashboardTotalsDTO;
 import com.marcoscondejr.conde_finance_api.dto.dashboard.MonthlySeriesItemDTO;
+import com.marcoscondejr.conde_finance_api.dto.dashboard.TopExpenseCategoryDTO;
 import com.marcoscondejr.conde_finance_api.entity.Account;
 import com.marcoscondejr.conde_finance_api.entity.Category;
 import com.marcoscondejr.conde_finance_api.enums.CategoryType;
@@ -19,6 +20,7 @@ import java.math.RoundingMode;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import java.util.Map;
 public class DashboardService extends BaseService {
 
     static final int SERIES_MONTHS = 6;
+    static final int TOP_CATEGORIES = 5;
 
     @Autowired
     private TransactionRepository transactionRepository;
@@ -39,7 +42,7 @@ public class DashboardService extends BaseService {
     private AccountRepository accountRepository;
 
     /**
-     * Dados da tela inicial: totais do mês, série de 6 meses e saldos das contas.
+     * Dados da tela inicial: totais do mês, série de 6 meses, saldos das contas e maiores despesas.
      * Receita e despesa seguem a regra do balanço mensal (crédito pelo mês da fatura, sem transferências)
      *
      * @param   month   Mês consultado
@@ -66,7 +69,8 @@ public class DashboardService extends BaseService {
                 month,
                 new DashboardTotalsDTO(revenue, expense, current.count()),
                 series,
-                accounts(userId)
+                accounts(userId),
+                topExpenseCategories(current.byCategory(), categories, expense)
         );
     }
 
@@ -133,6 +137,27 @@ public class DashboardService extends BaseService {
         }
 
         return money(sum);
+    }
+
+    /**
+     * Até 5 categorias de despesa com total maior que zero, da maior para a menor, com percentual sobre a despesa do mês
+     */
+    static List<TopExpenseCategoryDTO> topExpenseCategories(Map<Long, BigDecimal> byCategory,
+                                                            Collection<Category> categories, BigDecimal expense) {
+        if (expense.signum() <= 0) return List.of();
+
+        return categories.stream()
+                .filter(category -> category.getCategoryType() == CategoryType.EXPENSE)
+                .filter(category -> byCategory.getOrDefault(category.getId(), BigDecimal.ZERO).signum() > 0)
+                .map(category -> {
+                    BigDecimal total = money(byCategory.get(category.getId()));
+                    BigDecimal percent = total.multiply(BigDecimal.valueOf(100)).divide(expense, 2, RoundingMode.HALF_UP);
+                    return new TopExpenseCategoryDTO(category.getId(), category.getName(), total, percent);
+                })
+                .sorted(Comparator.comparing(TopExpenseCategoryDTO::total, Comparator.reverseOrder())
+                        .thenComparing(TopExpenseCategoryDTO::name, Comparator.nullsLast(Comparator.naturalOrder())))
+                .limit(TOP_CATEGORIES)
+                .toList();
     }
 
     private static BigDecimal money(BigDecimal value) {
