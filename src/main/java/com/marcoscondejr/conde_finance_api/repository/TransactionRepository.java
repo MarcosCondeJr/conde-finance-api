@@ -40,12 +40,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     BigDecimal sumAmountByInvoiceId(@Param("invoiceId") Long invoiceId);
 
     /**
-     * Total do mês por categoria. Com fatura, vale o mês da fatura; sem fatura, a data do lançamento
+     * Total do mês por categoria. Com fatura, vale o mês da fatura; sem fatura, a data do lançamento.
+     * A contagem usa a mesma regra, para o dashboard não repetir a consulta
      *
-     * @return  Lista de [id da categoria, total]
+     * @return  Lista de [id da categoria, total, quantidade de lançamentos]
      */
     @Query("""
-            select t.category.id, sum(t.amount) from Transaction t
+            select t.category.id, sum(t.amount), count(t) from Transaction t
             left join t.account a
             left join t.creditCard c
             left join t.invoice i
